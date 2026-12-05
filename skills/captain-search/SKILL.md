@@ -4,7 +4,7 @@ description: Use this skill when writing Captain queries, tuning search quality,
 license: Proprietary
 metadata:
   author: captain
-  version: "0.2.1"
+  version: "0.2.2"
 ---
 
 # Searching with Captain
@@ -18,6 +18,10 @@ There is no single best configuration. The right settings follow from the corpus
 3. **What does an answer need?** The best few passages, or every matching row and document?
 
 If the answer to 3 is "every matching row" (totals, counts, rankings, lists), stop and load `captain-tables`. Ranked search returns the top results, not all of them.
+
+## Find it first, then restrict
+
+Get the agent finding the right passages first, and make it cheaper after. Start with no per-document cap, a `limit` of 10 to 20, rerank over a wide pool, and the most capable model you have, then measure with `captain-eval`. From there, tighten one setting at a time (a per-document cap, a smaller `limit`, fewer searches, a cheaper model) and keep a change only if the eval shows accuracy holding. If you restrict before the agent works, the eval can't show you which answers the restriction cost.
 
 ## Choosing `semantic_ratio` (α)
 
@@ -65,7 +69,7 @@ When the experiment says the agent should control the ratio, give it plain start
 
 **`exclude_chunk_types`**: drops layout roles before ranking: `page_header`, `page_footer`, `footnote`, `heading`, `table`, `figure`, `body`. `["page_header", "page_footer", "footnote"]` is a good default for long reports where running headers crowd results. Chunks without a label always pass.
 
-**`max_chunks_per_document`**: caps how many results one file can take. Use 2 or 3 when one long document keeps filling the page and the question needs several sources.
+**`max_chunks_per_document`**: caps how many results one file can take. It's off by default. Leave it off until results show one file pushing out other sources the question needs. Long contracts, manuals and policies often hold several relevant sections, and a cap drops all but the first few. If you add one, run the eval again and keep it only if accuracy holds.
 
 **`include`**: decides what comes back with each chunk. `document` and `metadata` are on by default. Turn on `neighboring_chunks` when an answer runs across a chunk boundary, `regions` when you need page boxes for citations, `relations` and `related_chunks` only when the collection has relations you rely on. Everything you turn on is tokens the agent has to read.
 
@@ -97,7 +101,7 @@ For several collections at once use `POST /v3/collections/batch-query` (1 to 10 
 | An exact ID or code is in the corpus but not in results | Try `semantic_ratio` 0, or filter on the field if it is metadata |
 | Results contain the words but don't answer the question | Try a higher `semantic_ratio` (step of 0.2); turn rerank on |
 | Right document, wrong passage | `include.neighboring_chunks`; check the chunk boundaries |
-| One file fills every slot | `max_chunks_per_document: 2` |
+| One file fills every slot and the answer needs other sources | Raise `limit` first; then try `max_chunks_per_document` 2 or 3 and check accuracy holds |
 | Headers, footers, footnotes everywhere | `exclude_chunk_types` |
 | Right answer sits at rank 30 | `rerank: {"candidate_limit": 50}` or more |
 | Same query returns slightly different chunks | Seen on very large tables. Don't build exhaustive answers on a single search; see `captain-tables` |

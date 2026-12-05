@@ -49,7 +49,8 @@ def search_documents(args, ctx):
         "query": args["query"],
         "limit": args.get("limit", 10),
         "rerank": {"candidate_limit": 50},
-        "max_chunks_per_document": 3,
+        # No per-document cap to start. Add "max_chunks_per_document" only after an eval
+        # shows one file crowding out sources the question needs.
         "include": {"document": True, "metadata": False, "neighboring_chunks": False},
     }
     if "semantic_ratio" in args:
